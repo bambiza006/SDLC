@@ -498,4 +498,4 @@ PoC для MVP: демонстрация сценария «создать ка�
 
 **A.** Текстовая модель SysML v2 главной структуры приложения — `docs/sysml/PennyWise_Main.sysml`  
 **B.** Текстовая модель SysML v2 экрана истории категории — `docs/sysml/PennyWise_History.sysml`  
-**C.** PNG-диаграммы — `docs/diagrams/PennyWise_Main.png`, `docs/diagrams/PennyWise_History.png`
+**C.** PNG-диаграммы — ![alt text](image.png), ![alt text](image-1.png)

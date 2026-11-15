@@ -2,514 +2,232 @@
 
 Для веб-приложения BudgetTrack (Трекер Бюджета)
 
-Версия 0.1
+Версия 0.2
 
 Подготовил(а) Баяк А. И.
 
 БГУИР, ФКСиС, кафедра ЭВМ
 
-09.11.2026
-
-## Оглавление
-
-<!-- TOC -->
-* [1. Введение](#1-introduction)
-  * [1.1 Назначение документа](#11-document-purpose)
-  * [1.2 Область применения](#12-subject-scope)
-  * [1.3 Определения, акронимы и сокращения](#13-definitions-acronyms-and-abbreviations)
-  * [1.4 Ссылки](#14-references)
-  * [1.5 Обзор документа](#15-document-overview)
-* [2. Обзор дизайна](#2-design-overview)
-  * [2.1 Задачи стейкхолдеров](#21-stakeholder-concerns)
-  * [2.2 Выбранные точки зрения](#22-selected-viewpoints)
-    * [2.2.1 Контекст](#221-context)
-    * [2.2.2 Композиция](#222-composition)
-    * [2.2.3 Логическое представление](#223-logical)
-    * [2.2.4 Физическое представление](#224-physical)
-    * [2.2.5 Структура](#225-structure)
-    * [2.2.6 Зависимости](#226-dependency)
-    * [2.2.7 Информация](#227-information)
-    * [2.2.8 Интерфейс](#228-interface)
-    * [2.2.9 Взаимодействие](#229-interaction)
-    * [2.2.10 Алгоритм](#2210-algorithm)
-    * [2.2.11 Динамика состояний](#2211-state-dynamics)
-    * [2.2.12 Параллелизм](#2212-concurrency)
-    * [2.2.13 Паттерны](#2213-patterns)
-    * [2.2.14 Развёртывание](#2214-deployment)
-    * [2.2.15 Ресурсы](#2215-resources)
-* [3. Проектные представления](#3-design-views)
-* [4. Решения](#4-decisions)
-* [5. Приложения](#5-appendixes)
-<!-- TOC -->
+15.11.2026
 
 ## История изменений
 
 | Name | Date | Reason For Changes | Version |
 |------|------|--------------------|---------|
 | Баяк А. И. | 09.11.2026 | Создание первоначальной версии документа | 0.1 |
+| Баяк А. И. | 15.11.2026 | Корректировка приоритетов и плана итераций после первого раунда согласования с заказчиком | 0.2 |
 
 ---
 
-## 1. Введение {#1-introduction}
+## 1. Введение
 
-### 1.1 Назначение документа {#11-document-purpose}
+### 1.1 Назначение документа
 
-SDD описывает, **КАК** система BudgetTrack реализует требования SRS. Документ предназначен для разработчика (основа для реализации), тестировщика (понимание структуры и поведения), заказчика (оценка соответствия решения ожиданиям, сроков и стоимости) и преподавателя (оценка полноты проектирования).
+SDD описывает, **КАК** система BudgetTrack реализует требования SRS. Документ предназначен для разработчика, тестировщика, заказчика и преподавателя.
 
-Документ опирается на ранее согласованную спецификацию требований (SRS), где описано, *что* должна делать система, а SDD отвечает на вопрос, *как* она будет устроена технически.
+### 1.2 Область применения
 
-### 1.2 Область применения {#12-subject-scope}
+**Проектируемая система:** BudgetTrack (Трекер Бюджета), версия MVP 0.2.
 
-**Проектируемая система:** BudgetTrack (Трекер Бюджета), версия MVP 0.1.
+Веб-приложение для персонального учёта доходов и расходов, анализа трат до уровня конкретных продуктов, контроля месячных лимитов. Серверная часть на Java (Spring Boot) предоставляет REST API, клиент работает в браузере. Данные хранятся в PostgreSQL.
 
-Веб-приложение BudgetTrack предназначено для персонального учёта доходов и расходов, анализа трат до уровня конкретных продуктов, контроля месячных лимитов по категориям и формирования привычки откладывать на цели. Система построена как монолитное серверное веб-приложение: серверная часть на Java (Spring Boot) предоставляет REST API, клиентская часть работает в браузере и взаимодействует с сервером через HTTP. Данные хранятся в PostgreSQL, push-уведомления отправляются через Web Push API. Приложение разворачивается одним экземпляром.
+**Не входит в MVP 0.2:** интеграция с банковскими API, мультивалютность, семейный бюджет, нативные мобильные приложения, AI-рекомендации. Push-уведомления (REQ-FUNC-008), цели накопления (REQ-FUNC-009) и учёт доходов по источникам (REQ-FUNC-010) перенесены на последующие этапы по результатам первого раунда согласования.
 
-**Не входит в дизайн версии MVP 0.1:** интеграция с банковскими API, мультивалютность, семейный бюджет с ролями, нативные мобильные приложения, AI-рекомендации (SRS, раздел 2.6).
-
-### 1.3 Определения, акронимы и сокращения {#13-definitions-acronyms-and-abbreviations}
+### 1.3 Определения и сокращения
 
 | Term | Definition |
 |------|------------|
-| ADR | Architectural Decision Record — протокол архитектурного решения |
-| API | Application Programming Interface — программный интерфейс взаимодействия |
-| SDD | Software Design Document — документ описания проектирования ПО |
-| CRUD | Create, Read, Update, Delete — создание, чтение, обновление и удаление |
-| DTO | Data Transfer Object — объект передачи данных между слоями |
-| JPA | Jakarta Persistence API — стандарт объектно-реляционного отображения в Java |
-| SRS | Software Requirements Specification — спецификация требований к ПО |
-| MVC | Model-View-Controller — шаблон разделения модели, представления и управления |
-| REST | Representational State Transfer — стиль HTTP API |
-| UI | User Interface — пользовательский интерфейс |
-| PWA | Progressive Web App — технология веб-приложения с поддержкой push-уведомлений |
+| ADR | Architectural Decision Record |
+| API | Application Programming Interface |
+| SDD | Software Design Document |
+| CRUD | Create, Read, Update, Delete |
+| DTO | Data Transfer Object |
+| JPA | Jakarta Persistence API |
+| SRS | Software Requirements Specification |
+| REST | Representational State Transfer |
+| UI | User Interface |
+| PWA | Progressive Web App |
 
-### 1.4 Ссылки {#14-references}
+### 1.4 Ссылки
 
-| Название | Автор/Владелец | Версия | Дата | Тип | Расположение |
-|----------|----------------|--------|------|-----|--------------|
-| Спецификация требований к ПО BudgetTrack | Баяк А. И. | 0.1 | 25.10.2026 | Нормативная | srs/srs-template.md |
-| Шаблон SDD | Кафедра ЭВМ, БГУИР | — | 2026 | Нормативная | sdd/sdd-template.md |
-| Шаблон ADR | Кафедра ЭВМ, БГУИР | — | 2026 | Нормативная | adr/adr-template.md |
-| SysML v2 диаграммы экранов | Баяк А. И. | — | 25.10.2026 | Справочная | docs/sysml/ |
-
-### 1.5 Обзор документа {#15-document-overview}
-
-- Раздел 1 содержит назначение, область применения и термины.
-- Раздел 2 содержит обзор архитектуры и проектных представлений системы.
-- Раздел 3 описывает проектные представления (13 точек зрения).
-- Раздел 4 фиксирует принятые архитектурные решения (ADR).
-- Раздел 5 содержит приложения: трассируемость требований и план итераций.
-
-Документ ведётся в формате Markdown, изменения фиксируются в истории версий и репозитории Git.
+| Название | Версия | Расположение |
+|----------|--------|--------------|
+| Спецификация требований BudgetTrack | 0.2 | srs/srs-template.md |
+| Шаблон SDD | — | sdd/sdd-template.md |
+| Шаблон ADR | — | adr/adr-template.md |
 
 ---
 
-## 2. Обзор дизайна {#2-design-overview}
+## 2. Обзор дизайна
 
-### 2.1 Задачи стейкхолдеров {#21-stakeholder-concerns}
+### 2.1 Задачи стейкхолдеров
 
-| Стейкхолдер | Основные задачи | Адресующие представления |
-|-------------|-----------------|--------------------------|
-| Заказчик (пользователь) | Простота учёта, контроль бюджета, наглядная аналитика | 001-context, 005-interface, 007-algorithm |
-| Разработчик | Простая структура, тестируемость, ясные границы модулей | 002-composition, 003-logical, 010-patterns, 011-dependency |
-| Тестировщик | Предсказуемое поведение, трассируемость к SRS | 005-interface, 006-interaction, приложение А |
-| Оператор развёртывания | Установка, настройка, резервное копирование | 012-deployment, 013-resources |
-| Безопасность | Защита паролей, изоляция данных пользователей | 005-interface, 009-concurrency, 004-information |
-| Преподаватель | Полнота проектирования, обоснованность решений | Все разделы |
+| Стейкхолдер | Основные задачи | Представления |
+|-------------|-----------------|---------------|
+| Заказчик | Простота учёта, контроль бюджета, аналитика | 001, 005, 007 |
+| Разработчик | Простая структура, тестируемость | 002, 003, 010, 011 |
+| Тестировщик | Предсказуемое поведение, трассируемость | 005, 006, приложение А |
+| Оператор | Установка, настройка, бэкап | 012, 013 |
+| Безопасность | Защита паролей, изоляция данных | 005, 009, 004 |
 
-### 2.2 Выбранные точки зрения {#22-selected-viewpoints}
+### 2.2 Точки зрения
 
-#### 2.2.1 Контекст {#221-context}
-
-**Адресует:** границы системы и окружение.
-
-BudgetTrack взаимодействует с пользователем (через браузер), базой данных PostgreSQL и каналом push-уведомлений (Web Push API). Внешние финансовые API не используются. Представление: 001-context.
-
-#### 2.2.2 Композиция {#222-composition}
-
-**Адресует:** разделение ответственности и модульность.
-
-Система разделена на слои: REST-контроллеры, сервисы (бизнес-логика), репозитории (доступ к данным), доменные модели, конфигурация безопасности. Представление: 002-composition.
-
-#### 2.2.3 Логическое представление {#223-logical}
-
-**Адресует:** статическую структуру дизайна.
-
-Основные классы: `User`, `Category`, `Transaction`, `Product`, `BudgetLimit`, `SavingsGoal`, `RecurringExpense`, `Notification`. Представление: 003-logical.
-
-#### 2.2.4 Физическое представление {#224-physical}
-
-**Адресует:** физическую топологию.
-
-Один сервер приложений + PostgreSQL. Отдельные серверы и балансировщики не предусмотрены. Представление: 012-deployment.
-
-#### 2.2.5 Структура {#225-structure}
-
-**Адресует:** внутреннюю организацию компонентов.
-
-Пакеты: `web`, `service`, `repository`, `domain`, `security`, `config`, `scheduler`. Представление: 002-composition, 011-dependency.
-
-#### 2.2.6 Зависимости {#226-dependency}
-
-**Адресует:** направление зависимостей.
-
-Контроллеры → сервисы → репозитории; обратные зависимости запрещены. Представление: 011-dependency.
-
-#### 2.2.7 Информация {#227-information}
-
-**Адресует:** структуру данных и связи.
-
-Таблицы: `users`, `categories`, `transactions`, `products`, `budget_limits`, `savings_goals`, `savings_goal_contributions`, `recurring_expenses`, `notifications`. Представление: 004-information.
-
-#### 2.2.8 Интерфейс {#228-interface}
-
-**Адресует:** контракты взаимодействия.
-
-REST API для операций с категориями, записями, лимитами, целями, уведомлениями. Представление: 005-interface.
-
-#### 2.2.9 Взаимодействие {#229-interaction}
-
-**Адресует:** последовательность сообщений.
-
-Типовой сценарий: пользователь добавляет запись → контроллер валидирует → сервис сохраняет → обновляется лимит и история. Представление: 006-interaction.
-
-#### 2.2.10 Алгоритм {#2210-algorithm}
-
-**Адресует:** логику обработки.
-
-Ключевые алгоритмы: агрегация трат по продуктам за период, расчёт прогресса лимитов, генерация повторяющихся расходов. Представление: 007-algorithm.
-
-#### 2.2.11 Динамика состояний {#2211-state-dynamics}
-
-**Адресует:** поведение в зависимости от состояния.
-
-Состояния: неавторизован / авторизован; статус лимита: норма / предупреждение 80% / превышен. Представление: 008-state.
-
-#### 2.2.12 Параллелизм {#2212-concurrency}
-
-**Адресует:** синхронизацию.
-
-Пулы потоков сервера, транзакции для операций с остатками, идемпотентность повторяющихся платежей. Представление: 009-concurrency.
-
-#### 2.2.13 Паттерны {#2213-patterns}
-
-**Адресует:** повторно используемые решения.
-
-Слоистая архитектура, REST, Repository, Service Layer, DTO, Dependency Injection, Scheduled Tasks. Представление: 010-patterns.
-
-#### 2.2.14 Развёртывание {#2214-deployment}
-
-**Адресует:** отображение компонентов на узлы.
-
-Spring Boot + PostgreSQL, возможно Docker Compose. Представление: 012-deployment.
-
-#### 2.2.15 Ресурсы {#2215-resources}
-
-**Адресует:** использование ограниченных ресурсов.
-
-Соединения с БД, потоки сервера, память JVM. Нагрузка: до 100 одновременных пользователей. Представление: 013-resources.
-
----
-
-## 3. Проектные представления {#3-design-views}
+- **2.2.1 Контекст** — границы системы: пользователь, PostgreSQL, Web Push API.
+- **2.2.2 Композиция** — слои: контроллеры, сервисы, репозитории, домен, security, scheduler, config.
+- **2.2.3 Логическое** — классы: User, Category, Transaction, Product, BudgetLimit, SavingsGoal, RecurringExpense, Notification.
+- **2.2.4 Физическое** — один сервер приложений + PostgreSQL.
+- **2.2.5 Структура** — пакеты web, service, repository, domain, security, config, scheduler.
+- **2.2.6 Зависимости** — web → service → repository, обратные запрещены.
+- **2.2.7 Информация** — таблицы БД.
+- **2.2.8 Интерфейс** — REST API.
+- **2.2.9 Взаимодействие** — сценарии.
+- **2.2.10 Алгоритм** — агрегация, расчёт лимитов.
+- **2.2.11 Динамика состояний** — авторизация, статусы лимитов.
+- **2.2.12 Параллелизм** — транзакции, идемпотентность.
+- **2.2.13 Паттерны** — слоистая архитектура, Repository, DTO, DI.
+- **2.2.14 Развёртывание** — Spring Boot + PostgreSQL, Docker Compose.
+- **2.2.15 Ресурсы** — пул БД, потоки Tomcat, память JVM.
+## 3. Проектные представления
 
 ### 001-context
-
-* **ID**: 001-context
-* **Title**: Контекст системы
-* **Viewpoint**: Контекст (раздел 2.2.1)
-* **Representation**:
-
-  BudgetTrack — «чёрный ящик» со следующим окружением:
-  * **Пользователь** — регистрируется, добавляет категории, записывает доходы и расходы, устанавливает лимиты, создаёт цели накопления, просматривает аналитику (через HTTPS в браузере).
-  * **PostgreSQL** — хранит учётные данные, категории, записи, лимиты, цели, историю (JDBC).
-  * **Web Push API браузера** — канал для push-уведомлений (при разрешении пользователя).
-  * **Оператор развёртывания** — устанавливает и настраивает систему, делает резервные копии.
-
-  Внешние финансовые API и сторонние сервисы отсутствуют.
-* **More Information**: Реализует требования REQ-FUNC-001 … REQ-FUNC-011, REQ-INT-001 … REQ-INT-004. Соответствует разделам 1.2, 2.1, 2.4 SRS.
+**Title:** Контекст системы
+BudgetTrack — «чёрный ящик»:
+- **Пользователь** — регистрация, категории, записи, лимиты, аналитика (HTTPS).
+- **PostgreSQL** — хранение данных (JDBC).
+- **Web Push API** — канал уведомлений. *Реализация отложена.*
+- **Оператор** — установка, бэкап.
 
 ### 002-composition
-
-* **ID**: 002-composition
-* **Title**: Слои серверной части
-* **Viewpoint**: Композиция (раздел 2.2.2), Структура (раздел 2.2.5)
-* **Representation**:
-
-  Приложение на Spring Boot разделено на уровни:
-  1. **Web:** REST-контроллеры (`AuthController`, `CategoryController`, `TransactionController`, `LimitController`, `GoalController`, `RecurringExpenseController`, `NotificationController`). Принимают HTTP-запросы, валидируют входные данные, возвращают JSON.
-  2. **Service:** `CategoryService`, `TransactionService`, `LimitService`, `GoalService`, `RecurringExpenseService`, `NotificationService`, `CalculatorService`. Содержат бизнес-логику, проверку прав владельца, транзакции.
-  3. **Repository:** интерфейсы Spring Data JPA (`UserRepository`, `CategoryRepository`, `TransactionRepository`, `ProductRepository`, `LimitRepository`, `GoalRepository`, `RecurringExpenseRepository`, `NotificationRepository`).
-  4. **Domain:** Java-классы, отображаемые на таблицы БД.
-  5. **Security:** `SecurityConfig` и `UserDetailsService` — регистрация, вход, JWT/сессии, права доступа.
-  6. **Scheduler:** `RecurringExpenseScheduler` — фоновая задача для автоматического создания записей по шаблонам.
-  7. **Config:** конфигурация Web Push, CORS, Jackson.
-
-  Направление вызовов: Web → Service → Repository → БД.
-* **More Information**: Реализует требования REQ-FUNC-002 … REQ-FUNC-011, REQ-MAINT-001. Соответствует ADR-0001.
+**Title:** Слои серверной части
+1. **Web:** AuthController, CategoryController, TransactionController, LimitController, RecurringExpenseController.
+2. **Service:** CategoryService, TransactionService, LimitService, CalculatorService, RecurringExpenseService.
+3. **Repository:** Spring Data JPA интерфейсы.
+4. **Domain:** JPA-сущности.
+5. **Security:** SecurityConfig, UserDetailsService (JWT).
+6. **Scheduler:** RecurringExpenseScheduler.
+7. **Config:** CORS, Jackson.
+Направление вызовов: Web → Service → Repository → БД.
 
 ### 003-logical
-
-* **ID**: 003-logical
-* **Title**: Сущности предметной области
-* **Viewpoint**: Логическое представление (раздел 2.2.3)
-* **Representation**:
-
-  * **User** — имя, email, хэш пароля, дата создания.
-  * **Category** — название, тип (доход/расход), цвет/иконка (опционально); принадлежит одному `User`.
-  * **Transaction** — сумма, тип (доход/расход), ссылка на `Category`, ссылка на `Product` (опционально), дата и время (авто), комментарий.
-  * **Product** — название, ссылка на `Category`; используется для агрегации в калькуляторе.
-  * **BudgetLimit** — ссылка на `Category`, месячный лимит, порог предупреждения (по умолчанию 80%).
-  * **SavingsGoal** — название, целевая сумма, текущая сумма, дата создания.
-  * **SavingsGoalContribution** — ссылка на `SavingsGoal`, сумма пополнения, дата.
-  * **RecurringExpense** — шаблон: сумма, ссылка на `Category`, ссылка на `Product` (опционально), правило повторения (день месяца/интервал), активен/неактивен.
-  * **Notification** — тип (напоминание/предупреждение), сообщение, статус (отправлено/прочитано), дата.
-  * **TransactionFilter** — параметры запроса: период, категория, тип, статус.
-* **More Information**: Реализует требования REQ-FUNC-002 … REQ-FUNC-011. Имена согласованы с представлением 004-information.
+**Title:** Сущности предметной области
+- **User** — имя, email, хэш пароля.
+- **Category** — название, тип (доход/расход), цвет; принадлежит User.
+- **Transaction** — сумма, тип, ссылка на Category, ссылка на Product (опционально), дата/время авто.
+- **Product** — название, ссылка на Category.
+- **BudgetLimit** — ссылка на Category, месячный лимит, порог 80%.
+- **SavingsGoal** — *отложено.*
+- **RecurringExpense** — сумма, Category, правило повторения, next_run_date, active.
+- **Notification** — *отложено.*
 
 ### 004-information
-
-* **ID**: 004-information
-* **Title**: Схема базы данных
-* **Viewpoint**: Информация (раздел 2.2.7)
-* **Representation**:
-
-  База данных PostgreSQL. Основные таблицы:
-  * **users** (id, name, email, password_hash, created_at);
-  * **categories** (id, user_id, name, type [INCOME/EXPENSE], color);
-  * **transactions** (id, user_id, category_id, product_id [nullable], amount, type, note, created_at);
-  * **products** (id, user_id, category_id, name);
-  * **budget_limits** (id, user_id, category_id, limit_amount, warning_threshold, period [MONTHLY]);
-  * **savings_goals** (id, user_id, name, target_amount, current_amount, created_at);
-  * **savings_goal_contributions** (id, goal_id, amount, created_at);
-  * **recurring_expenses** (id, user_id, category_id, product_id [nullable], amount, rule_type [DAY_OF_MONTH/INTERVAL], rule_value, next_run_date, active);
-  * **notifications** (id, user_id, type, message, is_read, created_at).
-
-  Связи: `users` — `categories`, `transactions`, `budget_limits`, `savings_goals`, `recurring_expenses`, `notifications` «один-ко-многим»; `categories` — `transactions`, `products`, `budget_limits`, `recurring_expenses` «один-ко-многим»; `products` — `transactions` «один-ко-многим»; `savings_goals` — `savings_goal_contributions` «один-ко-многим».
-
-  Ограничения: email уникален без учёта регистра; `amount > 0`; `limit_amount > 0`; `target_amount > 0`; при удалении пользователя каскадно удаляются все его данные; при удалении категории — её лимит и связанные записи помечаются как «без категории» или удаляются. Индексы: `transactions(user_id, created_at)`, `transactions(category_id)`, `products(user_id, name)`, `recurring_expenses(user_id, active, next_run_date)`.
-* **More Information**: Реализует требования REQ-INT-011, REQ-FUNC-002 … REQ-FUNC-011, REQ-COMP-002. Соответствует ADR-0002. Миграции через Flyway.
+**Title:** Схема базы данных PostgreSQL
+Таблицы: users, categories, transactions, products, budget_limits, recurring_expenses, savings_goals (*отложено*), notifications (*отложено*).
+Индексы: transactions(user_id, created_at), transactions(category_id), products(user_id, name), recurring_expenses(user_id, active, next_run_date).
+Ограничения: email уникален без учёта регистра; amount > 0; каскадное удаление по user_id.
 
 ### 005-interface
-
-* **ID**: 005-interface
-* **Title**: REST API endpoints
-* **Viewpoint**: Интерфейс (раздел 2.2.8)
-* **Representation**:
-
-  | Метод | Маршрут | Назначение | Доступ |
-  |-------|---------|------------|--------|
-  | POST | `/api/auth/register` | Регистрация | Все |
-  | POST | `/api/auth/login` | Вход (возвращает токен) | Все |
-  | POST | `/api/auth/logout` | Выход | Авторизованный |
-  | GET/POST/PUT/DELETE | `/api/categories` | CRUD категорий | Владелец |
-  | GET/POST | `/api/transactions` | Список и добавление записей | Владелец |
-  | GET/PUT/DELETE | `/api/transactions/{id}` | Просмотр/изменение/удаление записи | Владелец |
-  | GET/POST/PUT/DELETE | `/api/limits` | Управление лимитами | Владелец |
-  | GET | `/api/limits/progress` | Прогресс по лимитам за месяц | Владелец |
-  | GET | `/api/calculator` | Калькулятор расходов за период (агрегация по продуктам) | Владелец |
-  | GET/POST/PUT/DELETE | `/api/recurring` | Шаблоны повторяющихся расходов | Владелец |
-  | GET/POST/PUT/DELETE | `/api/goals` | Цели накопления | Владелец |
-  | POST | `/api/goals/{id}/contribute` | Пополнение цели | Владелец |
-  | GET | `/api/notifications` | Список уведомлений | Владелец |
-  | POST | `/api/notifications/subscribe` | Подписка на Web Push | Авторизованный |
-
-  Правила ответов: неавторизованный доступ — 401; чужой ресурс — 403; несуществующий — 404; ошибки ввода — 400 с телом `{field, message}`. Все изменяющие запросы требуют токен в заголовке `Authorization`.
-* **More Information**: Реализует требования REQ-INT-001 … REQ-INT-004, REQ-INT-010, REQ-FUNC-001 … REQ-FUNC-011, REQ-SEC-001 … REQ-SEC-003. Соответствует ADR-0001, ADR-0004.
+**Title:** REST API endpoints
+| Метод | Маршрут | Назначение |
+|-------|---------|------------|
+| POST | /api/auth/register | Регистрация |
+| POST | /api/auth/login | Вход |
+| GET/POST/PUT/DELETE | /api/categories | CRUD категорий |
+| GET/POST | /api/transactions | Список и добавление |
+| GET/PUT/DELETE | /api/transactions/{id} | Работа с записью |
+| GET/POST/PUT/DELETE | /api/limits | Лимиты |
+| GET | /api/limits/progress | Прогресс по лимитам |
+| GET | /api/calculator | Агрегация по продуктам |
+| GET/POST/PUT/DELETE | /api/recurring | Повторяющиеся расходы |
+Правила: 401 — неавторизован; 403 — чужой ресурс; 404 — нет; 400 — ошибка ввода.
 
 ### 006-interaction
-
-* **ID**: 006-interaction
-* **Title**: Добавление записи о расходе: основной сценарий и сценарии отказа
-* **Viewpoint**: Взаимодействие (раздел 2.2.9)
-* **Representation**:
-
-  1. Авторизованный пользователь отправляет `POST /api/transactions` с телом `{categoryId, amount, productName (optional), note}`.
-  2. Контроллер проверяет токен и валидирует поля. **Ошибки ввода:** ответ 400 с описанием полей.
-  3. Контроллер вызывает `TransactionService.create`.
-  4. Если указан `productName`, сервис ищет существующий `Product` по названию (case-insensitive) или создаёт новый.
-  5. `TransactionService` в одной транзакции: создаёт запись `Transaction`, обновляет прогресс лимита категории (если есть).
-  6. `LimitService` проверяет: если потрачено ≥ 80% лимита — создаёт уведомление-предупреждение; если ≥ 100% — создаёт уведомление о превышении. **Сбой записи в БД:** транзакция откатывается, пользователь получает 500.
-  7. После успешного COMMIT возвращается 201 с созданной записью.
-* **More Information**: Реализует требования REQ-FUNC-003, REQ-FUNC-004, REQ-FUNC-005, REQ-REL-001. Соответствует ADR-0002, ADR-0003.
+**Title:** Добавление записи о расходе
+1. POST /api/transactions с телом {categoryId, amount, productName, note}.
+2. Контроллер валидирует. Ошибки — 400.
+3. TransactionService.create: ищет/создаёт Product по названию (case-insensitive). *Автодополнение отложено — только ручной ввод.*
+4. В одной транзакции: создаёт Transaction, обновляет прогресс лимита.
+5. LimitService: при ≥80% — запись уведомления; при ≥100% — запись о превышении.
+6. COMMIT → 201.
 
 ### 007-algorithm
-
-* **ID**: 007-algorithm
-* **Title**: Калькулятор расходов с агрегацией по продуктам
-* **Viewpoint**: Алгоритм (раздел 2.2.10)
-* **Representation**:
-
-  Входные данные: `startDate`, `endDate`, опционально `categoryId`.
-
-  ```sql
-  SELECT 
-    c.name AS category_name,
-    c.id AS category_id,
-    SUM(t.amount) AS category_total,
-    p.name AS product_name,
-    p.id AS product_id,
-    SUM(CASE WHEN p.id IS NOT NULL THEN t.amount ELSE 0 END) AS product_total
-  FROM transactions t
-  JOIN categories c ON c.id = t.category_id
-  LEFT JOIN products p ON p.id = t.product_id
-  WHERE t.user_id = :userId
-    AND t.type = 'EXPENSE'
-    AND t.created_at BETWEEN :startDate AND :endDate
-    AND (:categoryId IS NULL OR c.id = :categoryId)
-  GROUP BY c.id, c.name, p.id, p.name
-  ORDER BY category_total DESC, product_total DESC
-  ```
-
-  Результат группируется на клиенте: сначала список категорий с суммами, при клике на категорию — список продуктов с суммами. Пустые `product_name` (записи без продукта) группируются в «Без детализации». Целевой показатель — не более 2 секунд на 10000 записей за год.
-* **More Information**: Реализует требования REQ-FUNC-006, REQ-PERF-001. Соответствует ADR-0002.
-
+**Title:** Калькулятор с агрегацией по продуктам
+```sql
+SELECT c.name AS category_name, c.id AS category_id,
+       SUM(t.amount) AS category_total,
+       p.name AS product_name, p.id AS product_id,
+       SUM(CASE WHEN p.id IS NOT NULL THEN t.amount ELSE 0 END) AS product_total
+FROM transactions t
+JOIN categories c ON c.id = t.category_id
+LEFT JOIN products p ON p.id = t.product_id
+WHERE t.user_id = :userId AND t.type = 'EXPENSE'
+  AND t.created_at BETWEEN :startDate AND :endDate
+GROUP BY c.id, c.name, p.id, p.name
+ORDER BY category_total DESC, product_total DESC;
 ### 008-state
-
-* **ID**: 008-state
-* **Title**: Состояния пользователя и лимитов
-* **Viewpoint**: Динамика состояний (раздел 2.2.11)
-* **Representation**:
-
-  * **Пользователь:** неавторизован / авторизован. Переходы: неавторизован → авторизован (успешный вход); авторизован → неавторизован (выход, истечение токена).
-  * **Лимит категории:** норма (< 80%) / предупреждение (≥ 80% и < 100%) / превышен (≥ 100%). Переходы происходят при добавлении записи о расходе. Предупреждение и превышение генерируют однократные уведомления.
-  * **Цель накопления:** активна / достигнута. Переход при пополнении: если `current_amount >= target_amount` — цель помечается достигнутой.
-  * **Повторяющийся расход:** активен / неактивен. Активный шаблон обрабатывается планировщиком в `next_run_date`.
-* **More Information**: Реализует требования REQ-FUNC-005, REQ-FUNC-007, REQ-FUNC-009. Соответствует ADR-0003.
+**Title:** Состояния
+- **Пользователь:** неавторизован / авторизован.
+- **Лимит:** норма (<80%) / предупреждение (≥80% и <100%) / превышен (≥100%).
+- **Повторяющийся расход:** активен / неактивен.
+- **Цель накопления:** *отложено.*
 
 ### 009-concurrency
-
-* **ID**: 009-concurrency
-* **Title**: Параллельный доступ и согласованность
-* **Viewpoint**: Параллелизм (раздел 2.2.12)
-* **Representation**:
-
-  * Запросы обрабатываются пулом потоков сервера; сервисы не хранят изменяемого состояния.
-  * Каждая операция изменения данных выполняется в одной транзакции (аннотация `@Transactional`).
-  * **Идемпотентность повторяющихся расходов:** поле `next_run_date` обновляется внутри той же транзакции, что и создание записи; повторный запуск в тот же день не создаёт дубликат (проверка по дате).
-  * **Изоляция данных:** все запросы к репозиториям фильтруются по `user_id`; запрос чужого ресурса возвращает 403/404.
-  * **Уникальность email:** ограничение БД.
-* **More Information**: Реализует требования REQ-REL-002, REQ-FUNC-011, REQ-FUNC-007. Соответствует ADR-0002.
+**Title:** Параллельный доступ
+- Пулы потоков, сервисы stateless.
+- `@Transactional` на всех операциях изменения.
+- Идемпотентность recurring: `next_run_date` обновляется в той же транзакции.
+- Изоляция: все запросы фильтруются по `user_id`.
 
 ### 010-patterns
-
-* **ID**: 010-patterns
-* **Title**: Применяемые паттерны
-* **Viewpoint**: Паттерны (раздел 2.2.13)
-* **Representation**:
-
-  * **Слоистая архитектура и REST** — разделение представления, логики и данных через HTTP API.
-  * **Repository** (Spring Data JPA) — единая точка доступа к данным.
-  * **Service Layer** — транзакции и бизнес-правила в сервисах.
-  * **DTO** (`TransactionRequest`, `CategoryResponse`, `CalculatorResult`) — проверка ввода и формат ответа отдельно от сущностей.
-  * **Dependency Injection** — внедрение зависимостей, подмена в тестах.
-  * **Scheduled Tasks** (`@Scheduled`) — фоновая обработка повторяющихся расходов и отправка напоминаний.
-  * **Observer / Event** — события для генерации уведомлений при изменении лимитов.
-* **More Information**: Реализует требования REQ-MAINT-001, REQ-REUSE-001, REQ-SEC-001. Соответствует ADR-0001.
+**Title:** Паттерны
+Слоистая архитектура, REST, Repository (Spring Data JPA), Service Layer, DTO, Dependency Injection, Scheduled Tasks, Observer/Event для уведомлений.
 
 ### 011-dependency
-
-* **ID**: 011-dependency
-* **Title**: Зависимости между пакетами
-* **Viewpoint**: Зависимости (раздел 2.2.6)
-* **Representation**:
-
-  Допустимые зависимости: `web → service → repository`, `web`, `service`, `repository → domain`, `security → service`, `scheduler → service`. Пакет `domain` не зависит от других пакетов приложения; `repository` не зависит от `service` и `web`; `web` не обращается к `repository` напрямую. Соблюдение правил проверяется архитектурным тестом (ArchUnit) при сборке.
-* **More Information**: Реализует требования REQ-MAINT-001, REQ-REUSE-001. Соответствует ADR-0001.
+**Title:** Зависимости пакетов
+`web` → `service` → `repository`; все → `domain`. `domain` не зависит ни от чего. Проверка через ArchUnit.
 
 ### 012-deployment
-
-* **ID**: 012-deployment
-* **Title**: Развёртывание приложения
-* **Viewpoint**: Развёртывание (раздел 2.2.14), Физическое представление (раздел 2.2.4)
-* **Representation**:
-
-  Все компоненты разворачиваются на одном сервере: контейнер `app` (Spring Boot, Java 17) и контейнер `postgres:16`, объединённые Docker Compose; перед приложением обратный прокси завершает HTTPS. Данные БД хранятся на томах сервера; скрипт резервного копирования по расписанию (не реже раза в сутки) копирует БД (`pg_dump`). Параметры (адрес и пароль БД, секреты JWT) задаются переменными окружения (`.env`). Миграции схемы выполняются при старте приложения. Допустим запуск без Docker: JAR и локальный PostgreSQL. Репликация, балансировка и масштабирование не используются.
-* **More Information**: Реализует требования REQ-INST-001, REQ-BUILD-001, REQ-SEC-002, REQ-PORT-001.
+**Title:** Развёртывание
+Docker Compose: контейнер `app` (Spring Boot, Java 17) + `postgres:16`. Обратный прокси с HTTPS. `pg_dump` по расписанию. Переменные окружения в `.env`. Миграции Flyway при старте.
 
 ### 013-resources
-
-* **ID**: 013-resources
-* **Title**: Использование ограниченных ресурсов
-* **Viewpoint**: Ресурсы (раздел 2.2.15)
-* **Representation**:
-
-  * **Соединения с БД:** пул до 10 соединений (HikariCP).
-  * **Потоки сервера:** не более 50 рабочих потоков (Tomcat).
-  * **Память:** куча JVM 512 МБ.
-  * **Журналы:** файлы по 10 МБ, хранение 7 дней.
-  * **Push-уведомления:** ограничение браузера (обычно до 3000 в день на origin).
-  * **Планировщик:** задача повторяющихся расходов запускается раз в сутки в 00:05; задача напоминаний — раз в минуту.
-
-  Значения — целевые для MVP и уточняются нагрузочными проверками (до 100 одновременных пользователей).
-* **More Information**: Реализует требования REQ-PERF-001, REQ-OBS-001, REQ-FUNC-007, REQ-FUNC-008. Соответствует ADR-0002.
+**Title:** Ресурсы
+- HikariCP: до 10 соединений.
+- Tomcat: до 50 потоков.
+- JVM: 512 МБ heap.
+- Планировщик: recurring — раз в сутки в 00:05.
 
 ---
 
-## 4. Решения {#4-decisions}
+## 4. Решения
 
 ### 001-rest-api-spring-boot
-
-* **ID**: 001-rest-api-spring-boot
-* **Title**: REST API на Spring Boot
-* **Context**: Нужен веб-интерфейс для браузеров на Java 17+ при одном разработчике и ограниченных сроках (SRS 2.3). Требуется адаптивный UI для экранов от 360 px.
-* **Options**:
-  1. Spring Boot + Thymeleaf (SSR)
-  2. Spring Boot REST + SPA (React/Vue)
-  3. Сервлеты и JSP без фреймворка
-* **Outcome**: Выбран вариант **«Spring Boot REST + SPA»**, потому что он даёт гибкость адаптивного UI, возможность в будущем добавить PWA с push-уведомлениями и легко масштабируется до мобильного приложения.
-* **More Information**: Полный документ: `adr/0001-rest-api-spring-boot.md`. Реализует требования REQ-INT-001 … REQ-INT-004, REQ-INT-010.
+**Title:** REST API на Spring Boot
+Выбран вариант **«Spring Boot REST + SPA»**, потому что он даёт гибкость адаптивного UI, возможность в будущем добавить PWA с push-уведомлениями и легко масштабируется до мобильного приложения.
+**More Information:** Полный документ: `adr/0001-rest-api-spring-boot.md`. Реализует требования REQ-INT-001 … REQ-INT-004, REQ-INT-010.
 
 ### 002-postgresql
-
-* **ID**: 002-postgresql
-* **Title**: Использование PostgreSQL для хранения данных
-* **Context**: Нужно надёжное постоянное хранение связанных данных (категории, записи, продукты, лимиты, цели), ограничения целостности и эффективные запросы агрегации.
-* **Options**:
-  1. PostgreSQL
-  2. MySQL / MariaDB
-  3. Встроенная БД (H2 или SQLite)
-* **Outcome**: Выбран вариант **«PostgreSQL 16» с миграциями Flyway**, потому что он обеспечивает целостность данных, производительность запросов агрегации и имеет бесплатную лицензию, поменяла email.
-* **More Information**: Полный документ: `adr/0002-postgresql.md`. Реализует требования REQ-INT-011, REQ-FUNC-006, REQ-REL-001.
+**Title:** Использование PostgreSQL для хранения данных
+Выбран вариант **«PostgreSQL 16» с миграциями Flyway**, потому что он обеспечивает целостность данных, производительность запросов агрегации и имеет бесплатную лицензию.
+**More Information:** Полный документ: `adr/0002-postgresql.md`. Реализует требования REQ-INT-011, REQ-FUNC-006, REQ-REL-001.
 
 ### 003-web-push-notifications
-
-* **ID**: 003-web-push-notifications
-* **Title**: Push-уведомления через Web Push API
-* **Context**: Пользователь должен получать напоминания о внесении трат и предупреждения о лимитах (REQ-FUNC-005, REQ-FUNC-008).
-* **Options**:
-  1. Web Push API (браузерные push)
-  2. Email-уведомления
-  3. SMS-уведомления
-* **Outcome**: Выбран вариант **«Web Push API»**, потому что он бесплатен, не требует внешних сервисов, работает в браузере и даёт мгновенные уведомления. Email/SMS отложены на будущее.
-* **More Information**: Полный документ: `adr/0003-web-push-notifications.md`. Реализует требования REQ-FUNC-005, REQ-FUNC-008.
+**Title:** Push-уведомления через Web Push API
+Выбран вариант **«Web Push API»**, потому что он бесплатен, не требует внешних сервисов, работает в браузере и даёт мгновенные уведомления. Email/SMS отложены на будущее. *Реализация отложена на последующий этап по результатам первого раунда согласования.*
+**More Information:** Полный документ: `adr/0003-web-push-notifications.md`. Реализует требования REQ-FUNC-005, REQ-FUNC-008.
 
 ### 004-jwt-authentication
-
-* **ID**: 004-jwt-authentication
-* **Title**: Аутентификация на основе JWT
-* **Context**: Нужны регистрация, вход и проверка прав для REST API.
-* **Options**:
-  1. JWT в заголовке запроса
-  2. Сессия и cookie (Spring Security)
-  3. Внешний провайдер входа (OAuth 2.0)
-* **Outcome**: Выбран вариант **«JWT»**, потому что он естественно сочетается с REST API, не требует хранения сессии на сервере и удобен для будущего мобильного приложения.
-* **More Information**: Полный документ: `adr/0004-jwt-authentication.md`. Реализует требования REQ-FUNC-001, REQ-SEC-001, REQ-SEC-003.
+**Title:** Аутентификация на основе JWT
+Выбран вариант **«JWT»**, потому что он естественно сочетается с REST API, не требует хранения сессии на сервере и удобен для будущего мобильного приложения.
+**More Information:** Полный документ: `adr/0004-jwt-authentication.md`. Реализует требования REQ-FUNC-001, REQ-SEC-001, REQ-SEC-003.
 
 ### 005-scheduled-tasks
-
-* **ID**: 005-scheduled-tasks
-* **Title**: Фоновые задачи через Spring Scheduler
-* **Context**: Нужно автоматически создавать записи по шаблонам повторяющихся расходов и отправлять ежедневные напоминания (REQ-FUNC-007, REQ-FUNC-008).
-* **Options**:
-  1. Spring `@Scheduled`
-  2. Quartz Scheduler
-  3. Внешний планировщик (cron)
-* **Outcome**: Выбран вариант **«Spring @Scheduled»**, потому что он встроен в Spring Boot, не требует дополнительных зависимостей и достаточен для учебной нагрузки.
-* **More Information**: Полный документ: `adr/0005-scheduled-tasks.md`. Реализует требования REQ-FUNC-007, REQ-FUNC-008.
+**Title:** Фоновые задачи через Spring Scheduler
+Выбран вариант **«Spring @Scheduled»**, потому что он встроен в Spring Boot, не требует дополнительных зависимостей и достаточен для учебной нагрузки. *Напоминания отложены на последующий этап.*
+**More Information:** Полный документ: `adr/0005-scheduled-tasks.md`. Реализует требования REQ-FUNC-007, REQ-FUNC-008.
 
 ---
 
-## 5. Приложения {#5-appendixes}
+## 5. Приложения
 
 ### Приложение А. Трассируемость требований SRS к представлениям
 
@@ -519,11 +237,13 @@ Spring Boot + PostgreSQL, возможно Docker Compose. Представле�
 | REQ-INT-010, 011 | 005-interface, 004-information | 001, 002 |
 | REQ-FUNC-001 | 005-interface, 008-state | 004 |
 | REQ-FUNC-002, 003 | 002-composition, 005-interface, 003-logical | 001 |
-| REQ-FUNC-004 | 003-logical, 006-interaction, 004-information | 002 |
+| REQ-FUNC-004 (упрощён) | 003-logical, 006-interaction, 004-information | 002 |
 | REQ-FUNC-005 | 008-state, 006-interaction, 005-interface | 003 |
 | REQ-FUNC-006 | 007-algorithm, 004-information | 002 |
-| REQ-FUNC-007, 008 | 013-resources, 009-concurrency, 008-state | 005, 003 |
-| REQ-FUNC-009, 010 | 003-logical, 005-interface | 001 |
+| REQ-FUNC-007 | 013-resources, 009-concurrency, 008-state | 005 |
+| REQ-FUNC-008 | 013-resources, 009-concurrency, 008-state | 003, 005 — *отложено* |
+| REQ-FUNC-009 | 003-logical, 005-interface | 001 — *отложено* |
+| REQ-FUNC-010 | 003-logical, 005-interface | 001 — *отложено* |
 | REQ-FUNC-011 | 009-concurrency, 005-interface | 004 |
 | REQ-PERF-001 | 013-resources, 007-algorithm | 002 |
 | REQ-SEC-001 … 003 | 005-interface, 004-information | 004 |
@@ -534,38 +254,36 @@ Spring Boot + PostgreSQL, возможно Docker Compose. Представле�
 | REQ-INST, BUILD, PORT | 012-deployment | 001, 002 |
 | REQ-MAINT, REUSE | 010-patterns, 011-dependency | 001 |
 
-### Приложение Б. Приоритеты функций и предварительный план итераций
+### Приложение Б. План итераций (после первого раунда)
 
-Приоритеты заданы по шкале от 10 (наивысший) до 50 (минимальный); оценки предварительные, в человеко-днях, включают тесты функции. Один разработчик, итерация — 2 недели (10 рабочих дней), плановая нагрузка до 8 дней нетто (остальное — резерв на ошибки и демонстрацию).
+| ID | Feature | Priority | Оценка, дн. | Итерация |
+|----|---------|----------|-------------|----------|
+| INF-00 | Project foundation | 10 | 3 | 1 |
+| F-01 | Authentication | 10 | 3 | 1 |
+| F-02 | CRUD категорий | 10 | 2 | 1 |
+| F-13 | Изоляция данных и безопасность API | 10 | 2 | 1 |
+| F-03 | Добавление записей | 10 | 2 | 2 |
+| F-05 | Лимиты и предупреждения | 10 | 3 | 2 |
+| F-04 | Детализация (ручной ввод) | 30 | 1.5 | 2 |
+| F-06 | Главный экран с визуализацией | 20 | 3 | 3 |
+| F-07 | Калькулятор с агрегацией | 20 | 3 | 3 |
+| F-08 | История категории | 30 | 2 | 3 |
+| F-09 | Повторяющиеся расходы | 30 | 3 | 3 |
+| F-10 | Push-напоминания | 50 | 2 | Отложено |
+| F-11 | Цели накопления | 50 | 2 | Отложено |
+| F-12 | Учёт доходов по источникам | 40 | 1.5 | Отложено |
+| | **Итого нетто MVP** | | **25** | |
 
-| ID | Feature | Требования SRS | Priority | Оценка, дн. | Итерация |
-|----|---------|----------------|----------|-------------|----------|
-| INF-00 | Project foundation | REQ-INST, REQ-BUILD, REQ-INT-010 | 10 | 3 | 1 |
-| F-01 | Authentication (регистрация/вход) | REQ-FUNC-001, REQ-SEC-001, 003 | 10 | 3 | 1 |
-| F-02 | CRUD категорий | REQ-FUNC-002 | 10 | 2 | 1 |
-| F-03 | Добавление записей о расходах/доходах | REQ-FUNC-003 | 10 | 2 | 2 |
-| F-04 | Детализация до продукта с автодополнением | REQ-FUNC-004 | 20 | 2 | 2 |
-| F-05 | Лимиты и предупреждения (80%/100%) | REQ-FUNC-005 | 10 | 3 | 2 |
-| F-06 | Главный экран с визуализацией | REQ-INT-001 | 20 | 3 | 3 |
-| F-07 | Калькулятор с агрегацией по продуктам | REQ-FUNC-006, REQ-PERF-001 | 20 | 3 | 3 |
-| F-08 | История категории | REQ-INT-002 | 30 | 2 | 3 |
-| F-09 | Повторяющиеся расходы | REQ-FUNC-007 | 30 | 3 | 4 |
-| F-10 | Push-напоминания | REQ-FUNC-008 | 30 | 2 | 4 |
-| F-11 | Цели накопления | REQ-FUNC-009 | 40 | 2 | 4 |
-| F-12 | Учёт доходов по источникам | REQ-FUNC-010 | 40 | 1.5 | 4 |
-| F-13 | Изоляция данных и безопасность API | REQ-FUNC-011, REQ-SEC-003 | 10 | 2 | 1 |
-| | **Итого нетто** | | | **31.5** | |
-
-Срок: 4 итерации (8 недель, 40 рабочих дней). Порядок определяется приоритетом, зависимостями и риском: аутентификация и категории — фундамент, лимиты и визуализация — ключевая ценность для пользователя, калькулятор с агрегацией — наиболее рискованная функция по производительности, выполняется в середине. План уточняется по результатам обсуждения с заказчиком; изменения фиксируются в истории изменений документа.
+Срок: 3 итерации (6 недель). Порядок: аутентификация и категории — фундамент; лимиты и визуализация — ключевая ценность; калькулятор — рискованная функция по производительности. Push-уведомления, цели накопления и учёт доходов по источникам перенесены на последующие этапы. Детализация транзакций упрощена: ручной ввод названия продукта без автодополнения.
 
 ### Приложение В. Глоссарий предметной области
 
 | Термин | Описание |
 |--------|----------|
-| Запись (Transaction) | Факт дохода или расхода с суммой, категорией, датой и опциональным продуктом |
-| Продукт (Product) | Конкретный товар/услуга в рамках категории (например, «Булочка панская») |
+| Запись (Transaction) | Факт дохода/расхода с суммой, категорией, датой |
+| Продукт (Product) | Конкретный товар в рамках категории |
 | Лимит (Budget Limit) | Максимальная сумма расходов по категории за месяц |
-| Порог предупреждения | Процент лимита (по умолчанию 80%), при достижении которого отправляется уведомление |
-| Цель накопления (Savings Goal) | Накапливаемая сумма на конкретную покупку с прогресс-баром |
-| Повторяющийся расход | Шаблон регулярной траты (например, «Оплата общежития» 1-го числа) |
-| Агрегация | Суммирование трат по уникальным названиям продуктов за период |
+| Порог предупреждения | 80% лимита |
+| Повторяющийся расход | Шаблон регулярной траты |
+| Агрегация | Суммирование трат по уникальным продуктам за период |
+| Цель накопления | *Отложено* |

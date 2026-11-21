@@ -188,7 +188,6 @@ BudgetTrack — «чёрный ящик»:
 
 **Title:** Калькулятор с агрегацией по продуктам
 
-```sql
 SELECT c.name AS category_name, c.id AS category_id,
        SUM(t.amount) AS category_total,
        p.name AS product_name, p.id AS product_id,

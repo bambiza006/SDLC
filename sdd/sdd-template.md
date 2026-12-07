@@ -317,7 +317,7 @@ Docker Compose: контейнер `app` (Spring Boot, Java 17) + `postgres:16`.
 
 #### Диаграмма развёртывания
 
-![Рис. 3. Диаграмма развёртывания BudgetTrack](./deployment.png)
+![Рис. 3. Диаграмма развёртывания BudgetTrack](./deplyment.png)
 
 *Рис. 3 — Диаграмма развёртывания BudgetTrack (UML).*
 
